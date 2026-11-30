@@ -8,7 +8,7 @@
     @else
       <link rel="icon" type="image/png" sizes="16x16" href="{{asset('assets/images/company_logo.png')}}">
     @endif
-    <title>HRM | @if(isset($platform->name)) {{$platform->name}} @else Company Name @endif</title>
+    <title>GleamHRM Portal</title>
 
     <!-- Google Font: Source Sans Pro -->
     <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700&display=fallback">
@@ -23,11 +23,59 @@
     <!-- jquery-validation -->
     <script src="{{ asset('assets/backend/plugins/jquery-validation/jquery.validate.min.js') }}"></script>
     <script src="{{ asset('assets/backend/plugins/jquery-validation/additional-methods.min.js') }}"></script>
+
+    <style>
+      .gh-auth-shell {
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+        padding: 28px 32px;
+      }
+
+      .gh-hero {
+        position: relative;
+        margin: 0;
+        overflow: hidden;
+        border-radius: 24px;
+        border: 1px solid #e6eef7;
+        background: #eef5fc;
+        box-shadow: 0 30px 60px -32px rgba(34, 56, 79, .45),
+                    0 12px 28px -18px rgba(34, 56, 79, .22);
+      }
+
+      .gh-hero img {
+        display: block;
+        width: 100%;
+        height: min(78vh, 640px);
+        object-fit: cover;
+        object-position: center;
+      }
+
+      .gh-auth-form {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+
+      @media (max-width: 991.98px) {
+        .gh-auth-shell {
+          padding: 20px;
+        }
+
+        .gh-hero img {
+          height: min(72vh, 560px);
+        }
+      }
+    </style>
   </head>
   <body>
-    <div class="row">
-      <img class="d-none d-lg-block d-md-block d-sm-none col-md-8" src="{{ asset('assets/images/login-v2.svg') }}" style="max-height: 600px;">
-      <div class="d-none d-lg-block d-md-block d-sm-none col-md-4 mt-auto mb-auto">
+    <div class="row gh-auth-shell">
+      <div class="col-md-7 d-none d-md-block">
+        <figure class="gh-hero">
+          <img src="{{ asset('assets/images/login-hero.jpg') }}" alt="Modern office workspace">
+        </figure>
+      </div>
+      <div class="col-md-5 d-none d-md-block gh-auth-form">
         @yield('content')
       </div>
     </div>

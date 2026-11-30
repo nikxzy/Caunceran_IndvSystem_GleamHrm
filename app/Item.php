@@ -65,6 +65,11 @@ class Item extends Model
         return $this->type === self::TYPE_EQUIPMENT;
     }
 
+    public function scopeActive($query)
+    {
+        return $query->where('is_active', true);
+    }
+
     public function scopeEquipment($query)
     {
         return $query->where('type', self::TYPE_EQUIPMENT);

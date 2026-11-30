@@ -705,7 +705,7 @@ Route::group(['middleware' => 'auth'], function () {
         Route::post('/orders/{order}/picking-slip', 'OrderController@generatePickingSlip')->name('orders.generate-picking-slip');
         Route::get('/orders/{order}/picking-slip', 'OrderController@pickingSlip')->name('orders.picking-slip');
         Route::post('/orders/{order}/picked', 'OrderController@markPicked')->name('orders.mark-picked');
-        Route::post('/orders/{order}/dispatch', 'OrderController@dispatch')->name('orders.dispatch');
+        Route::post('/orders/{order}/dispatch', 'OrderController@dispatchOrder')->name('orders.dispatch');
         Route::post('/orders/{order}/deliver', 'OrderController@deliver')->name('orders.deliver');
         Route::post('/orders/{order}/cancel', 'OrderController@cancel')->name('orders.cancel');
 
@@ -714,7 +714,7 @@ Route::group(['middleware' => 'auth'], function () {
         Route::get('/transfers/create', 'TransferController@create')->name('transfers.create');
         Route::post('/transfers', 'TransferController@store')->name('transfers.store');
         Route::get('/transfers/{transfer}', 'TransferController@show')->name('transfers.show');
-        Route::post('/transfers/{transfer}/dispatch', 'TransferController@dispatch')->name('transfers.dispatch');
+        Route::post('/transfers/{transfer}/dispatch', 'TransferController@dispatchTransfer')->name('transfers.dispatch');
         Route::post('/transfers/{transfer}/receive', 'TransferController@receive')->name('transfers.receive');
 
         // Equipment loan tracker

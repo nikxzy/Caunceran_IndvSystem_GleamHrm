@@ -103,7 +103,7 @@ class TransferController extends Controller
         return view('peams.transfers.show', compact('transfer'));
     }
 
-    public function dispatch(StockTransfer $transfer)
+    public function dispatchTransfer(StockTransfer $transfer)
     {
         try {
             $this->inventory->dispatchTransfer($transfer, auth()->id());

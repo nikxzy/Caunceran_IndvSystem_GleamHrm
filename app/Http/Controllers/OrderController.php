@@ -163,7 +163,7 @@ class OrderController extends Controller
         return redirect()->route('peams.orders.show', $order);
     }
 
-    public function dispatch(Request $request, Order $order)
+    public function dispatchOrder(Request $request, Order $order)
     {
         $data = $request->validate([
             'driver_id' => 'nullable|exists:employees,id',
