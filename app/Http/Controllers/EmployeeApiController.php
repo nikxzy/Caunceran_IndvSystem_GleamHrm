@@ -11,12 +11,7 @@ class EmployeeApiController extends Controller
     public function index()
     {
         try {
-            // Check if Employee model exists, otherwise pull basic list
-            if (class_exists('App\Models\Employee')) {
-                $employees = Employee::all();
-            } else {
-                $employees = [];
-            }
+            $employees = Employee::all();
 
             return response()->json([
                 'status' => 'success',
