@@ -78,6 +78,11 @@
           </a>
         </li>
         <li class="nav-item">
+          <a href="{{ url('/sales-integration') }}" class="nav-link {{ request()->is('sales-integration*') ? 'active' : '' }}">
+            <i class="nav-icon fas fa-sync-alt"></i><p>Sales Integration</p>
+          </a>
+        </li>
+        <li class="nav-item">
           <a href="{{ route('branch.index') }}" class="nav-link {{ request()->is('branch*') ? 'active' : '' }}">
             <i class="nav-icon fas fa-code-branch"></i><p>Branches / Hubs</p>
           </a>
