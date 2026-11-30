@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Employee; 
+use App\Models\Employee;
 use Illuminate\Http\Request;
 
 class EmployeeApiController extends Controller
@@ -11,11 +11,16 @@ class EmployeeApiController extends Controller
     public function index()
     {
         try {
-            $employees = Employee::where('status', 'active')->get();
+            // Check if Employee model exists, otherwise pull basic list
+            if (class_exists('App\Models\Employee')) {
+                $employees = Employee::all();
+            } else {
+                $employees = [];
+            }
 
             return response()->json([
                 'status' => 'success',
-                'count' => $employees->count(),
+                'count' => count($employees),
                 'data' => $employees
             ], 200);
         } catch (\Exception $e) {
