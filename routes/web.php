@@ -12,6 +12,7 @@
 */
 
 use App\Applicant;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Input;
 
 Route::get('/', function () {
@@ -871,3 +872,24 @@ Route::any('/search', function () {
     }
 });
 // Route::get('welcome-mail','@welcomeMail');
+Route::get('/api/test-pos', function () {
+    try {
+        $response = Http::withToken('2|8vQAR6CgdDBV6RJtqbHsP6c2vDAMr480fZxC7mFd06af9ccf')
+            ->withHeaders([
+                'Accept' => 'application/json',
+                'Content-Type' => 'application/json',
+            ])
+            ->get('http://18.219.244.186:8080/api/v1/products');
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Successfully connected to Laracarte POS!',
+            'data' => $response->json()
+        ]);
+    } catch (\Exception $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Connection error: ' . $e->getMessage()
+        ], 500);
+    }
+});
