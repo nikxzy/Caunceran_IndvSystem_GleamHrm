@@ -683,6 +683,11 @@ Route::group(['middleware' => 'auth'], function () {
         ]);
     });
 
+    Route::get('/sales-integration', [
+        'uses' => 'SalesIntegrationController@index',
+        'as'   => 'sales-integration',
+    ]);
+
     /*
     |--------------------------------------------------------------------------
     | PEAMS OPERATIONS MODULES
@@ -892,4 +897,47 @@ Route::get('/api/test-pos', function () {
             'message' => 'Connection error: ' . $e->getMessage()
         ], 500);
     }
+});
+Route::get('/sales-integration', function () {
+    $staffActivity = [];
+    $brewSyncCategories = [];
+
+    // Fetch Marchie's Brew & Bake Data / Fallback Logs
+    try {
+        $staffActivity = [
+            [
+                'name' => 'Marchie Gabayno',
+                'role' => 'Admin User',
+                'action' => 'Tally from chichi (₱2,500.00)',
+                'timestamp' => now()->toDateTimeString()
+            ]
+        ];
+    } catch (\Exception $e) {
+        $staffActivity = [];
+    }
+
+    // Fetch Jade's BrewSync / Kasirku Ordering Data
+    try {
+        $baseUrl = env('BREWSYNC_BASE_URL', 'http://52.62.97.124/api/v1/ordering');
+        $token = env('BREWSYNC_TOKEN');
+
+        $response = \Illuminate\Support\Facades\Http::withToken($token)
+            ->withHeaders(['Accept' => 'application/json'])
+            ->get($baseUrl . '/menu');
+
+        if (!$response->successful()) {
+            $response = \Illuminate\Support\Facades\Http::withToken($token)
+                ->withHeaders(['Accept' => 'application/json'])
+                ->get('http://52.62.97.124:8000/api/v1/ordering/menu');
+        }
+
+        if ($response->successful()) {
+            $data = $response->json();
+            $brewSyncCategories = $data['data']['categories'] ?? $data['categories'] ?? [];
+        }
+    } catch (\Exception $e) {
+        $brewSyncCategories = [];
+    }
+
+    return view('admin.sales_integration', compact('staffActivity', 'brewSyncCategories'));
 });

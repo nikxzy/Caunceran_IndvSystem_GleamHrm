@@ -35,4 +35,24 @@ return [
         'secret' => env('STRIPE_SECRET'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Sales & inventory integrations
+    |--------------------------------------------------------------------------
+    */
+
+    'laracarte' => [
+        'url'         => env('LARACARTE_POS_URL'),
+        'catalog_url' => env('LARACARTE_POS_CATALOG_URL')
+            ?: (strpos((string) env('LARACARTE_POS_URL'), 'catalog') !== false
+                ? env('LARACARTE_POS_URL')
+                : 'http://18.219.244.186/pos-integration/catalog'),
+        'token'       => env('LARACARTE_POS_TOKEN'),
+    ],
+
+    'brew_bake' => [
+        'activity_url' => env('BREW_BAKE_ACTIVITY_URL'),
+        'token'        => env('BREW_BAKE_API_TOKEN'),
+    ],
+
 ];
