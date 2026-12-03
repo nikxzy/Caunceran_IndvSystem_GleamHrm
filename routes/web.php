@@ -883,7 +883,7 @@ Route::get('/api/test-pos', function () {
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Successfully connected to Laracarte POS!',
+            'message' => 'Connected to Laracarte POS!',
             'data' => $response->json()
         ]);
     } catch (\Exception $e) {
