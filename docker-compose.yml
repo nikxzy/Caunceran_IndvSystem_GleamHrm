@@ -16,6 +16,8 @@ services:
       - "8080"
     volumes_from:
       - storage
+    volumes:
+      - ./docker/development/php/php.ini:/usr/local/etc/php/php.ini:ro
     environment:
       REDIS_PORT: 6379
     entrypoint: dockerize -wait tcp://mysql:3306 -timeout 120s

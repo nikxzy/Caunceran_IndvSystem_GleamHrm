@@ -171,22 +171,38 @@ class EmployeeController extends Controller
         }
         $employee->leaveTypes()->sync($arr);
 
-        //send message for password information and change password.
-        try {
-            Mail::to($request->official_email)->later($when, new EmailPasswordChange($employee_id));
-            Mail::to($request->personal_email)->later($when, new EmailPasswordChange($employee_id));
+        // Send the password-information and company-policies e-mails after the
+        // response has been flushed. With the default "sync" queue driver the
+        // queued mailable is sent inline, so a slow/unreachable SMTP server used
+        // to hold the whole store() request open and end in a 504 Gateway Time-out.
+        $notification = [
+            'official_email' => $request->official_email,
+            'personal_email' => $request->personal_email,
+            'employee_id'    => $employee_id,
+            'when'           => $when,
+        ];
 
-            Session::flash('success', 'Employee is created succesfully');
-        } catch (\Exception $e) {
-            Session::flash('error', $e->getMessage());
-        }
+        dispatch(function () use ($notification) {
+            // Hand the response back to nginx/PHP-FPM first, then talk to SMTP.
+            if (function_exists('fastcgi_finish_request')) {
+                fastcgi_finish_request();
+            }
 
-        //send policies email
-        try {
-            Mail::to($request->official_email)->later($when, new CompanyPoliciesMail());
-        } catch (\Exception $e) {
-            Session::flash('error', $e->getMessage());
-        }
+            try {
+                Mail::to($notification['official_email'])->later($notification['when'], new EmailPasswordChange($notification['employee_id']));
+                Mail::to($notification['personal_email'])->later($notification['when'], new EmailPasswordChange($notification['employee_id']));
+            } catch (\Throwable $e) {
+                \Log::error('Employee password e-mail failed for employee '.$notification['employee_id'].': '.$e->getMessage());
+            }
+
+            try {
+                Mail::to($notification['official_email'])->later($notification['when'], new CompanyPoliciesMail());
+            } catch (\Throwable $e) {
+                \Log::error('Company policies e-mail failed for employee '.$notification['employee_id'].': '.$e->getMessage());
+            }
+        })->afterResponse();
+
+        Session::flash('success', 'Employee is created succesfully');
 
         if ($request->manager) {
             $org_chart = new OrganizationHierarchy();

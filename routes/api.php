@@ -2,6 +2,7 @@
 
 use Illuminate\Http\Request;
 use App\Http\Controllers\Api\EmployeeApiController;
+use App\Http\Controllers\Api\PosIntegrationController;
 
 /*
 |--------------------------------------------------------------------------
@@ -18,3 +19,5 @@ Route::middleware('auth:api')->get('/user', function (Request $request) {
     return $request->user();
 });
 Route::get('/employees', [EmployeeApiController::class, 'index']);
+
+Route::get('/test-pos', [PosIntegrationController::class, 'testPosConnection']);
