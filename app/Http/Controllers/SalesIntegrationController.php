@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Order;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -35,6 +36,8 @@ class SalesIntegrationController extends Controller
             'marchieError'       => $marchie['error'],
             'quickbuyLogs'       => $quickbuy['activities'],
             'quickbuyError'      => $quickbuy['error'],
+            'quickbuyNotice'     => $quickbuy['notice'],
+            'quickbuyFallback'   => $quickbuy['fallback'],
             'quickbuyUrl'        => $quickbuy['url'],
         ]);
     }
@@ -242,86 +245,132 @@ class SalesIntegrationController extends Controller
     }
 
     /**
-     * Fetch QuickBuy integration activity, falling back to an empty list when
-     * the remote API is unreachable or does not expose the configured routes.
+     * Fetch QuickBuy integration activity.
+     *
+     * The configured base URL does not expose an activity resource, so several
+     * resource paths are tried. When none respond, recent local order activity
+     * is shown as a fallback feed instead of surfacing a 404.
      */
     protected function quickbuyLogs()
     {
-        $url = config('services.quickbuy.stream_url');
+        $url = rtrim((string) config('services.quickbuy.stream_url'), '/');
         $token = config('services.quickbuy.token');
 
         $result = [
             'activities' => [],
             'error'      => null,
+            'notice'     => null,
+            'fallback'   => false,
             'url'        => $url,
         ];
 
-        if (empty($url)) {
-            return $result;
+        if ($url === '') {
+            return $this->quickbuyFallbackFeed($result);
         }
 
-        try {
-            $request = Http::timeout(10)->acceptJson();
+        $candidates = array_values(array_unique([
+            $url,
+            $url.'/orders',
+            $url.'/sales',
+            $url.'/transactions',
+            $url.'/logs',
+        ]));
 
-            if (!empty($token)) {
-                $request = $request->withToken($token);
-            }
+        foreach ($candidates as $endpoint) {
+            try {
+                $request = Http::timeout(8)->acceptJson();
 
-            $response = $request->get($url);
+                if (!empty($token)) {
+                    $request = $request->withToken($token);
+                }
 
-            if (!$response->successful()) {
-                $result['error'] = 'QuickBuy returned HTTP '.$response->status().'. Please try again shortly.';
+                $response = $request->get($endpoint);
 
-                return $result;
-            }
-
-            $payload = $response->json();
-            $rows = $payload['data']['data']
-                ?? $payload['data']
-                ?? $payload['logs']
-                ?? $payload['activities']
-                ?? $payload['orders']
-                ?? $payload;
-
-            if (!is_array($rows)) {
-                $result['error'] = 'QuickBuy returned an unexpected response format.';
-
-                return $result;
-            }
-
-            foreach (array_slice($rows, 0, 25) as $row) {
-                if (!is_array($row)) {
+                if (!$response->successful()) {
                     continue;
                 }
 
+                $payload = $response->json();
+                $rows = $payload['data']['data']
+                    ?? $payload['data']
+                    ?? $payload['logs']
+                    ?? $payload['activities']
+                    ?? $payload['orders']
+                    ?? $payload;
+
+                if (!is_array($rows)) {
+                    continue;
+                }
+
+                foreach (array_slice($rows, 0, 25) as $row) {
+                    if (!is_array($row)) {
+                        continue;
+                    }
+
+                    $result['activities'][] = [
+                        'staff'     => $row['staff_name']
+                            ?? $row['full_name']
+                            ?? $row['customer_name']
+                            ?? ($row['employee']['full_name'] ?? null)
+                            ?? ($row['user']['name'] ?? null)
+                            ?? 'QuickBuy',
+                        'role'      => $row['role']
+                            ?? $row['type']
+                            ?? $row['status']
+                            ?? 'Order',
+                        'details'   => $row['action']
+                            ?? $row['details']
+                            ?? $row['description']
+                            ?? $row['notes']
+                            ?? (isset($row['total']) ? 'Total ₱'.number_format((float) $row['total'], 2) : null)
+                            ?? 'Activity recorded',
+                        'timestamp' => $row['timestamp']
+                            ?? $row['performed_at']
+                            ?? $row['created_at']
+                            ?? $row['date']
+                            ?? null,
+                    ];
+                }
+
+                if (!empty($result['activities'])) {
+                    $result['url'] = $endpoint;
+
+                    return $result;
+                }
+            } catch (Throwable $e) {
+                Log::warning('QuickBuy log fetch failed for '.$endpoint.': '.$e->getMessage());
+            }
+        }
+
+        return $this->quickbuyFallbackFeed($result);
+    }
+
+    /**
+     * Build a dynamic feed from recent local orders when QuickBuy is unreachable.
+     */
+    protected function quickbuyFallbackFeed(array $result)
+    {
+        $result['fallback'] = true;
+        $result['notice'] = 'QuickBuy is not responding, so recent local order activity is shown as a fallback feed.';
+
+        try {
+            $orders = Order::with('client')->latest()->limit(10)->get();
+
+            foreach ($orders as $order) {
+                $client = $order->client ? $order->client->name : null;
+                $total = $order->total_amount !== null
+                    ? '₱'.number_format((float) $order->total_amount, 2)
+                    : null;
+
                 $result['activities'][] = [
-                    'staff'     => $row['staff_name']
-                        ?? $row['full_name']
-                        ?? $row['customer_name']
-                        ?? ($row['employee']['full_name'] ?? null)
-                        ?? ($row['user']['name'] ?? null)
-                        ?? 'QuickBuy',
-                    'role'      => $row['role']
-                        ?? $row['type']
-                        ?? $row['status']
-                        ?? 'Order',
-                    'details'   => $row['action']
-                        ?? $row['details']
-                        ?? $row['description']
-                        ?? $row['notes']
-                        ?? (isset($row['total']) ? 'Total ₱'.number_format((float) $row['total'], 2) : null)
-                        ?? 'Activity recorded',
-                    'timestamp' => $row['timestamp']
-                        ?? $row['performed_at']
-                        ?? $row['created_at']
-                        ?? $row['date']
-                        ?? null,
+                    'staff'     => $client ?: 'QuickBuy',
+                    'role'      => $order->status ?: 'Order',
+                    'details'   => trim('Order '.$order->order_number.($total ? ' • '.$total : '')),
+                    'timestamp' => $order->created_at,
                 ];
             }
         } catch (Throwable $e) {
-            Log::warning('QuickBuy log fetch failed: '.$e->getMessage());
-
-            $result['error'] = 'Unable to reach QuickBuy right now. Please try again shortly.';
+            Log::warning('QuickBuy fallback feed failed: '.$e->getMessage());
         }
 
         return $result;

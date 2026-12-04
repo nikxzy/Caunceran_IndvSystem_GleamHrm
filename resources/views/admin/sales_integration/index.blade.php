@@ -13,8 +13,8 @@
         <span class="badge badge-soft-{{ empty($catalogError) ? 'success' : 'danger' }}">
           <i class="fas fa-coffee mr-1"></i> Laracarte {{ empty($catalogError) ? 'Live' : 'Unavailable' }}
         </span>
-        <span class="badge badge-soft-{{ empty($quickbuyError) ? 'success' : 'danger' }}">
-          <i class="fas fa-bolt mr-1"></i> QuickBuy {{ empty($quickbuyError) ? 'Live' : 'Unavailable' }}
+        <span class="badge badge-soft-{{ !empty($quickbuyError) ? 'danger' : (!empty($quickbuyFallback) ? 'warning' : 'success') }}">
+          <i class="fas fa-bolt mr-1"></i> QuickBuy {{ !empty($quickbuyError) ? 'Unavailable' : (!empty($quickbuyFallback) ? 'Fallback' : 'Live') }}
         </span>
       </div>
     </div>
@@ -41,7 +41,7 @@
       </li>
       <li class="nav-item">
         <a class="nav-link {{ $activeTab === 'quickbuy' ? 'active' : '' }}" id="quickbuy-tab" data-toggle="tab" href="#quickbuy-panel" role="tab" aria-controls="quickbuy-panel" aria-selected="{{ $activeTab === 'quickbuy' ? 'true' : 'false' }}">
-          <i class="fas fa-bolt mr-1"></i> QuickBuy Integration Logs
+          <i class="fas fa-bolt mr-1"></i> QuickBuy Integration Logs (Jade)
         </a>
       </li>
     </ul>
@@ -218,12 +218,17 @@
             <i class="fas fa-exclamation-triangle mr-2"></i>
             <span>{{ $quickbuyError }}</span>
           </div>
+        @elseif(!empty($quickbuyNotice))
+          <div class="alert alert-info d-flex align-items-center">
+            <i class="fas fa-info-circle mr-2"></i>
+            <span>{{ $quickbuyNotice }}</span>
+          </div>
         @endif
 
         <div class="card peams-card">
           <div class="card-header d-flex justify-content-between align-items-center flex-wrap" style="gap:.75rem;">
-            <h5 class="card-title m-0"><i class="fas fa-bolt text-primary mr-2"></i> QuickBuy Activity</h5>
-            <span class="small text-muted">Source: {{ $quickbuyUrl ?: 'QuickBuy API' }}</span>
+            <h5 class="card-title m-0"><i class="fas fa-bolt text-primary mr-2"></i> QuickBuy Activity &mdash; Jade</h5>
+            <span class="small text-muted">Source: {{ !empty($quickbuyFallback) ? 'Local order activity (fallback)' : ($quickbuyUrl ?: 'QuickBuy API') }}</span>
           </div>
           <div class="card-body p-0">
             <div class="table-responsive">
