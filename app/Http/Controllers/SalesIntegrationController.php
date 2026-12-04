@@ -14,17 +14,28 @@ class SalesIntegrationController extends Controller
     protected const CATALOG_CACHE_KEY = 'sales-integration.laracarte.catalog';
 
     /**
-     * Show the Sales & Inventory Integration Logs page.
+     * Show the Integration Logs page across Marchie, Angel, Jade, and Crisel.
      */
     public function index(Request $request)
     {
-        $activeTab = in_array($request->get('tab'), ['brew', 'catalog', 'quickbuy'], true)
-            ? $request->get('tab')
-            : 'brew';
+        $requestedTab = $request->get('tab');
+        $tabMap = [
+            'brew'     => 'marchie',
+            'marchie'  => 'marchie',
+            'catalog'  => 'angel',
+            'angel'    => 'angel',
+            'quickbuy' => 'jade',
+            'ordering' => 'jade',
+            'jade'     => 'jade',
+            'utang'    => 'crisel',
+            'crisel'   => 'crisel',
+        ];
+        $activeTab = $tabMap[$requestedTab] ?? 'marchie';
 
         $catalog = $this->laracarteCatalog($request->boolean('refresh'));
         $marchie = $this->marchieActivities();
-        $quickbuy = $this->quickbuyLogs();
+        $ordering = $this->orderingLogs();
+        $crisel = $this->criselUtangLogs();
 
         return view('admin.sales_integration.index', [
             'activeTab'          => $activeTab,
@@ -34,11 +45,18 @@ class SalesIntegrationController extends Controller
             'catalogUrl'         => $catalog['url'],
             'marchieActivities'  => $marchie['activities'],
             'marchieError'       => $marchie['error'],
-            'quickbuyLogs'       => $quickbuy['activities'],
-            'quickbuyError'      => $quickbuy['error'],
-            'quickbuyNotice'     => $quickbuy['notice'],
-            'quickbuyFallback'   => $quickbuy['fallback'],
-            'quickbuyUrl'        => $quickbuy['url'],
+            'quickbuyLogs'       => $ordering['activities'],
+            'orderingLogs'       => $ordering['activities'],
+            'quickbuyError'      => $ordering['error'],
+            'orderingError'      => $ordering['error'],
+            'quickbuyNotice'     => $ordering['notice'],
+            'orderingNotice'     => $ordering['notice'],
+            'quickbuyFallback'   => $ordering['fallback'],
+            'quickbuyUrl'        => $ordering['url'],
+            'orderingUrl'        => $ordering['url'],
+            'salesInventoryLogs' => $crisel['activities'],
+            'creditLogs'         => $crisel['activities'],
+            'criselError'        => $crisel['error'],
         ]);
     }
 
@@ -71,9 +89,7 @@ class SalesIntegrationController extends Controller
     protected function fetchLaracarteCatalog()
     {
         $base = rtrim((string) config('services.laracarte.catalog_url'), '/');
-        // The configured URL is the API root (`.../api/v1`), which returns 404.
-        // The catalog is served by the products resource.
-        $url = substr($base, -9) === '/products' ? $base : $base.'/products';
+        $url = substr($base, -9) === '/products' ? $base : ($base !== '' ? $base.'/products' : '');
         $token = config('services.laracarte.token');
 
         $result = [
@@ -82,6 +98,11 @@ class SalesIntegrationController extends Controller
             'url'        => $url,
             'fetched_at' => now(),
         ];
+
+        if ($url === '') {
+            $result['error'] = 'Laracarte POS URL is not configured.';
+            return $result;
+        }
 
         try {
             $request = Http::timeout(15)->acceptJson();
@@ -94,7 +115,6 @@ class SalesIntegrationController extends Controller
 
             if (!$response->successful()) {
                 $result['error'] = 'Laracarte POS returned HTTP '.$response->status().'. Please try again shortly.';
-
                 return $result;
             }
 
@@ -105,16 +125,12 @@ class SalesIntegrationController extends Controller
             }
         } catch (Throwable $e) {
             Log::warning('Laracarte POS catalog fetch failed: '.$e->getMessage());
-
             $result['error'] = 'Unable to reach Laracarte POS right now. Please try again shortly.';
         }
 
         return $result;
     }
 
-    /**
-     * Laracarte serves an HTML catalog page, but accept a JSON payload too.
-     */
     protected function parseCatalog($body, $contentType = null)
     {
         $trimmed = ltrim((string) $body);
@@ -138,10 +154,10 @@ class SalesIntegrationController extends Controller
             return [];
         }
 
-        $rows = $payload['data']['data']
-            ?? $payload['data']
-            ?? $payload['products']
-            ?? $payload['items']
+        $rows = data_get($payload, 'data.data')
+            ?? data_get($payload, 'data')
+            ?? data_get($payload, 'products')
+            ?? data_get($payload, 'items')
             ?? $payload;
 
         if (!is_array($rows)) {
@@ -155,13 +171,13 @@ class SalesIntegrationController extends Controller
                 continue;
             }
 
-            $name = $row['name'] ?? $row['item_name'] ?? $row['product_name'] ?? null;
+            $name = data_get($row, 'name') ?? data_get($row, 'item_name') ?? data_get($row, 'product_name');
             if (!$name) {
                 continue;
             }
 
-            $category = $row['category']['name'] ?? $row['category'] ?? 'Uncategorized';
-            $availability = $row['availability'] ?? $row['status'] ?? null;
+            $category = data_get($row, 'category.name') ?? data_get($row, 'category') ?? 'Uncategorized';
+            $availability = data_get($row, 'availability') ?? data_get($row, 'status');
 
             if ($availability === null && array_key_exists('is_available', $row)) {
                 $availability = $row['is_available'] ? 'available' : 'unavailable';
@@ -170,9 +186,9 @@ class SalesIntegrationController extends Controller
             $products[] = [
                 'name'         => (string) $name,
                 'category'     => is_string($category) && $category !== '' ? $category : 'Uncategorized',
-                'price'        => $row['price'] ?? $row['unit_price'] ?? null,
+                'price'        => data_get($row, 'price') ?? data_get($row, 'unit_price'),
                 'availability' => $availability ? (string) $availability : 'Unknown',
-                'description'  => $row['description'] ?? null,
+                'description'  => data_get($row, 'description'),
             ];
         }
 
@@ -196,7 +212,6 @@ class SalesIntegrationController extends Controller
         $xpath = new \DOMXPath($dom);
         $products = [];
 
-        // The live catalog renders each product as a Bootstrap card.
         $cards = $xpath->query('//*[contains(concat(" ", normalize-space(@class), " "), " card-body ")]');
 
         foreach ($cards as $card) {
@@ -222,7 +237,6 @@ class SalesIntegrationController extends Controller
             return $products;
         }
 
-        // Fallback for catalog pages that render a plain table instead of cards.
         $rows = $xpath->query('//table//tbody/tr');
 
         foreach ($rows as $row) {
@@ -245,114 +259,100 @@ class SalesIntegrationController extends Controller
     }
 
     /**
-     * Fetch QuickBuy integration activity.
-     *
-     * The configured base URL does not expose an activity resource, so several
-     * resource paths are tried. When none respond, recent local order activity
-     * is shown as a fallback feed instead of surfacing a 404.
+     * Fetch Ordering (Jade) activity from configured endpoint, with local fallback if needed.
      */
-    protected function quickbuyLogs()
+    protected function orderingLogs()
     {
-        $url = rtrim((string) config('services.quickbuy.stream_url'), '/');
-        $token = config('services.quickbuy.token');
+        $url = rtrim((string) (config('services.ordering.stream_url') ?: config('services.quickbuy.stream_url')), '/');
+        $token = config('services.ordering.token') ?: config('services.quickbuy.token');
 
         $result = [
             'activities' => [],
             'error'      => null,
             'notice'     => null,
             'fallback'   => false,
-            'url'        => $url,
+            'url'        => $url !== '' ? $url : null,
         ];
 
-        if ($url === '') {
-            return $this->quickbuyFallbackFeed($result);
-        }
+        if ($url !== '') {
+            $candidates = array_values(array_unique([
+                $url,
+                $url.'/orders',
+                $url.'/sales',
+                $url.'/transactions',
+                $url.'/logs',
+            ]));
 
-        $candidates = array_values(array_unique([
-            $url,
-            $url.'/orders',
-            $url.'/sales',
-            $url.'/transactions',
-            $url.'/logs',
-        ]));
+            foreach ($candidates as $endpoint) {
+                try {
+                    $request = Http::timeout(8)->acceptJson();
 
-        foreach ($candidates as $endpoint) {
-            try {
-                $request = Http::timeout(8)->acceptJson();
+                    if (!empty($token)) {
+                        $request = $request->withToken($token);
+                    }
 
-                if (!empty($token)) {
-                    $request = $request->withToken($token);
-                }
+                    $response = $request->get($endpoint);
 
-                $response = $request->get($endpoint);
-
-                if (!$response->successful()) {
-                    continue;
-                }
-
-                $payload = $response->json();
-                $rows = $payload['data']['data']
-                    ?? $payload['data']
-                    ?? $payload['logs']
-                    ?? $payload['activities']
-                    ?? $payload['orders']
-                    ?? $payload;
-
-                if (!is_array($rows)) {
-                    continue;
-                }
-
-                foreach (array_slice($rows, 0, 25) as $row) {
-                    if (!is_array($row)) {
+                    if (!$response->successful()) {
                         continue;
                     }
 
-                    $result['activities'][] = [
-                        'staff'     => $row['staff_name']
-                            ?? $row['full_name']
-                            ?? $row['customer_name']
-                            ?? ($row['employee']['full_name'] ?? null)
-                            ?? ($row['user']['name'] ?? null)
-                            ?? 'QuickBuy',
-                        'role'      => $row['role']
-                            ?? $row['type']
-                            ?? $row['status']
-                            ?? 'Order',
-                        'details'   => $row['action']
-                            ?? $row['details']
-                            ?? $row['description']
-                            ?? $row['notes']
-                            ?? (isset($row['total']) ? 'Total ₱'.number_format((float) $row['total'], 2) : null)
-                            ?? 'Activity recorded',
-                        'timestamp' => $row['timestamp']
-                            ?? $row['performed_at']
-                            ?? $row['created_at']
-                            ?? $row['date']
-                            ?? null,
-                    ];
-                }
+                    $payload = $response->json();
+                    $rows = data_get($payload, 'data.data')
+                        ?? data_get($payload, 'data')
+                        ?? data_get($payload, 'logs')
+                        ?? data_get($payload, 'activities')
+                        ?? data_get($payload, 'orders')
+                        ?? $payload;
 
-                if (!empty($result['activities'])) {
-                    $result['url'] = $endpoint;
+                    if (!is_array($rows)) {
+                        continue;
+                    }
 
-                    return $result;
+                    foreach (array_slice($rows, 0, 25) as $row) {
+                        if (!is_array($row)) {
+                            continue;
+                        }
+
+                        $result['activities'][] = [
+                            'staff'     => data_get($row, 'staff_name')
+                                ?? data_get($row, 'full_name')
+                                ?? data_get($row, 'customer_name')
+                                ?? data_get($row, 'employee.full_name')
+                                ?? data_get($row, 'user.name')
+                                ?? 'Ordering',
+                            'role'      => data_get($row, 'role')
+                                ?? data_get($row, 'type')
+                                ?? data_get($row, 'status')
+                                ?? 'Order',
+                            'details'   => data_get($row, 'action')
+                                ?? data_get($row, 'details')
+                                ?? data_get($row, 'description')
+                                ?? data_get($row, 'notes')
+                                ?? (data_get($row, 'total') !== null ? 'Total ₱'.number_format((float) data_get($row, 'total'), 2) : null)
+                                ?? 'Activity recorded',
+                            'timestamp' => data_get($row, 'timestamp')
+                                ?? data_get($row, 'performed_at')
+                                ?? data_get($row, 'created_at')
+                                ?? data_get($row, 'date'),
+                        ];
+                    }
+
+                    if (!empty($result['activities'])) {
+                        $result['url'] = $endpoint;
+                        return $result;
+                    }
+                } catch (Throwable $e) {
+                    Log::warning('Ordering log fetch failed for '.$endpoint.': '.$e->getMessage());
                 }
-            } catch (Throwable $e) {
-                Log::warning('QuickBuy log fetch failed for '.$endpoint.': '.$e->getMessage());
             }
         }
 
-        return $this->quickbuyFallbackFeed($result);
+        return $this->orderingFallbackFeed($result);
     }
 
-    /**
-     * Build a dynamic feed from recent local orders when QuickBuy is unreachable.
-     */
-    protected function quickbuyFallbackFeed(array $result)
+    protected function orderingFallbackFeed(array $result)
     {
-        $result['fallback'] = true;
-        $result['notice'] = 'QuickBuy is not responding, so recent local order activity is shown as a fallback feed.';
-
         try {
             $orders = Order::with('client')->latest()->limit(10)->get();
 
@@ -363,24 +363,104 @@ class SalesIntegrationController extends Controller
                     : null;
 
                 $result['activities'][] = [
-                    'staff'     => $client ?: 'QuickBuy',
+                    'staff'     => $client ?: 'Ordering',
                     'role'      => $order->status ?: 'Order',
                     'details'   => trim('Order '.$order->order_number.($total ? ' • '.$total : '')),
                     'timestamp' => $order->created_at,
                 ];
             }
+
+            if (!empty($result['activities'])) {
+                $result['fallback'] = true;
+                $result['notice'] = 'External ordering endpoint did not return live rows; showing recent local orders.';
+            } else {
+                $result['error'] = 'No live Ordering records returned from the external endpoint and no local orders found.';
+            }
         } catch (Throwable $e) {
-            Log::warning('QuickBuy fallback feed failed: '.$e->getMessage());
+            Log::warning('Ordering fallback feed failed: '.$e->getMessage());
+            $result['error'] = 'Unable to load Ordering records right now.';
         }
 
         return $result;
     }
 
     /**
-     * Optional Brew & Bake (Marchie) staff activity feed.
-     *
-     * The original deployment hard-wired this feed, so it is exposed here via
-     * BREW_BAKE_ACTIVITY_URL / BREW_BAKE_API_TOKEN instead of being hard-coded.
+     * Fetch Crisel (Utang / Credit) feed if configured.
+     */
+    protected function criselUtangLogs()
+    {
+        $url = config('services.utang.stream_url') ?? config('services.credit.stream_url');
+        $token = config('services.utang.token') ?? config('services.credit.token');
+
+        if (empty($url)) {
+            return ['activities' => [], 'error' => null];
+        }
+
+        try {
+            $request = Http::timeout(10)->acceptJson();
+
+            if (!empty($token)) {
+                $request = $request->withToken($token);
+            }
+
+            $response = $request->get($url);
+
+            if (!$response->successful()) {
+                return [
+                    'activities' => [],
+                    'error'      => 'Utang service returned HTTP '.$response->status().'.',
+                ];
+            }
+
+            $payload = $response->json();
+            $rows = data_get($payload, 'data.data')
+                ?? data_get($payload, 'data')
+                ?? data_get($payload, 'credits')
+                ?? data_get($payload, 'utang')
+                ?? $payload;
+
+            if (!is_array($rows)) {
+                return ['activities' => [], 'error' => null];
+            }
+
+            $activities = [];
+
+            foreach (array_slice($rows, 0, 25) as $row) {
+                if (!is_array($row)) {
+                    continue;
+                }
+
+                $activities[] = [
+                    'staff'     => data_get($row, 'customer_name')
+                        ?? data_get($row, 'account_name')
+                        ?? data_get($row, 'name')
+                        ?? 'Account',
+                    'role'      => data_get($row, 'status')
+                        ?? data_get($row, 'type')
+                        ?? 'Credit',
+                    'details'   => data_get($row, 'details')
+                        ?? data_get($row, 'description')
+                        ?? (data_get($row, 'balance') !== null ? 'Balance ₱'.number_format((float) data_get($row, 'balance'), 2) : null)
+                        ?? 'Record synced',
+                    'timestamp' => data_get($row, 'timestamp')
+                        ?? data_get($row, 'created_at')
+                        ?? data_get($row, 'updated_at'),
+                ];
+            }
+
+            return ['activities' => $activities, 'error' => null];
+        } catch (Throwable $e) {
+            Log::warning('Utang feed fetch failed: '.$e->getMessage());
+
+            return [
+                'activities' => [],
+                'error'      => 'Unable to reach the Utang feed right now.',
+            ];
+        }
+    }
+
+    /**
+     * Brew & Bake (Marchie) staff activity feed.
      */
     protected function marchieActivities()
     {
@@ -407,9 +487,9 @@ class SalesIntegrationController extends Controller
             }
 
             $payload = $response->json();
-            $rows = $payload['data']['data']
-                ?? $payload['data']
-                ?? $payload['activities']
+            $rows = data_get($payload, 'data.data')
+                ?? data_get($payload, 'data')
+                ?? data_get($payload, 'activities')
                 ?? $payload;
 
             if (!is_array($rows)) {
@@ -424,28 +504,27 @@ class SalesIntegrationController extends Controller
                 }
 
                 $activities[] = [
-                    'staff'     => $row['staff_name']
-                        ?? $row['full_name']
-                        ?? $row['staff_on_duty']
-                        ?? ($row['employee']['full_name'] ?? null)
-                        ?? ($row['user']['name'] ?? null)
+                    'staff'     => data_get($row, 'staff_name')
+                        ?? data_get($row, 'full_name')
+                        ?? data_get($row, 'staff_on_duty')
+                        ?? data_get($row, 'employee.full_name')
+                        ?? data_get($row, 'user.name')
                         ?? 'Staff',
-                    'role'      => $row['role']
-                        ?? $row['designation']
-                        ?? ($row['employee']['designation'] ?? null)
-                        ?? ($row['user']['designation'] ?? null)
+                    'role'      => data_get($row, 'role')
+                        ?? data_get($row, 'designation')
+                        ?? data_get($row, 'employee.designation')
+                        ?? data_get($row, 'user.designation')
                         ?? 'Staff',
-                    'details'   => $row['action']
-                        ?? $row['details']
-                        ?? $row['activity']
-                        ?? $row['notes']
-                        ?? $row['description']
+                    'details'   => data_get($row, 'action')
+                        ?? data_get($row, 'details')
+                        ?? data_get($row, 'activity')
+                        ?? data_get($row, 'notes')
+                        ?? data_get($row, 'description')
                         ?? 'Activity recorded',
-                    'timestamp' => $row['timestamp']
-                        ?? $row['performed_at']
-                        ?? $row['created_at']
-                        ?? $row['date']
-                        ?? null,
+                    'timestamp' => data_get($row, 'timestamp')
+                        ?? data_get($row, 'performed_at')
+                        ?? data_get($row, 'created_at')
+                        ?? data_get($row, 'date'),
                 ];
             }
 
