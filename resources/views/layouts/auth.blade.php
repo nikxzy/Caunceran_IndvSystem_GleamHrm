@@ -57,12 +57,12 @@
         gap: 24px;
         overflow: hidden;
         padding: 32px 36px 30px;
-        border: 1px solid #e6eef7;
+        border: 1px solid rgba(255, 255, 255, .14);
         border-radius: 24px;
-        background: linear-gradient(160deg, #f4f9fd 0%, #e8f1fa 45%, #dbe7f4 100%);
-        box-shadow: 0 30px 60px -32px rgba(34, 56, 79, .45),
-                    0 12px 28px -18px rgba(34, 56, 79, .22);
-        color: #22384f;
+        background: linear-gradient(150deg, #1e3c72 0%, #24447f 48%, #2a5298 100%);
+        box-shadow: 0 30px 60px -32px rgba(30, 60, 114, .60),
+                    0 12px 28px -18px rgba(30, 60, 114, .35);
+        color: #ffffff;
       }
 
       /* Soft decorative shapes */
@@ -84,7 +84,7 @@
         right: -110px;
         width: 340px;
         height: 340px;
-        background: radial-gradient(circle at 32% 32%, rgba(255, 255, 255, .95), rgba(193, 214, 235, .50) 58%, rgba(193, 214, 235, 0) 72%);
+        background: radial-gradient(circle at 32% 32%, rgba(255, 255, 255, .20), rgba(255, 255, 255, .06) 58%, rgba(255, 255, 255, 0) 72%);
       }
 
       .gh-blob-b {
@@ -92,7 +92,7 @@
         left: -80px;
         width: 280px;
         height: 280px;
-        background: radial-gradient(circle at 60% 40%, rgba(255, 255, 255, .9), rgba(176, 201, 226, .45) 62%, rgba(176, 201, 226, 0) 76%);
+        background: radial-gradient(circle at 60% 40%, rgba(255, 255, 255, .16), rgba(255, 255, 255, .05) 62%, rgba(255, 255, 255, 0) 76%);
       }
 
       .gh-blob-c {
@@ -100,7 +100,7 @@
         right: 14%;
         width: 150px;
         height: 150px;
-        border: 1px solid rgba(92, 118, 145, .16);
+        border: 1px solid rgba(255, 255, 255, .16);
       }
 
       .gh-hero-top {
@@ -116,10 +116,10 @@
         width: 40px;
         height: 40px;
         border-radius: 12px;
-        border: 1px solid #e1ecf8;
-        background: linear-gradient(145deg, #ffffff 0%, #e3eef9 100%);
-        box-shadow: 0 10px 18px -14px rgba(34, 56, 79, .55);
-        color: #5c7691;
+        border: 1px solid rgba(255, 255, 255, .24);
+        background: rgba(255, 255, 255, .14);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22);
+        color: #ffffff;
         font-size: 16px;
       }
 
@@ -128,7 +128,7 @@
         font-weight: 700;
         letter-spacing: .8px;
         text-transform: uppercase;
-        color: #5c7691;
+        color: rgba(255, 255, 255, .88);
       }
 
       .gh-hero-copy {
@@ -141,14 +141,14 @@
         font-weight: 700;
         line-height: 1.28;
         letter-spacing: -.4px;
-        color: #1f3548;
+        color: #ffffff;
       }
 
       .gh-hero-copy p {
         margin: 0;
         font-size: 14.5px;
         line-height: 1.65;
-        color: #52687f;
+        color: rgba(255, 255, 255, .76);
       }
 
       /* Simple HR illustration (abstract directory rows) */
@@ -161,10 +161,10 @@
 
       .gh-illus-card {
         padding: 18px 18px 8px;
-        border: 1px solid rgba(255, 255, 255, .9);
+        border: 1px solid rgba(255, 255, 255, .20);
         border-radius: 16px;
-        background: rgba(255, 255, 255, .72);
-        box-shadow: 0 20px 36px -26px rgba(34, 56, 79, .6);
+        background: rgba(255, 255, 255, .10);
+        box-shadow: 0 20px 36px -26px rgba(9, 27, 58, .60);
       }
 
       .gh-illus-head {
@@ -178,14 +178,14 @@
         width: 8px;
         height: 8px;
         border-radius: 50%;
-        background: #b9cde2;
+        background: rgba(255, 255, 255, .55);
       }
 
       .gh-illus-head i:last-child {
         width: 74px;
         height: 8px;
         border-radius: 4px;
-        background: #e2ecf6;
+        background: rgba(255, 255, 255, .22);
       }
 
       .gh-illus-row {
@@ -193,7 +193,7 @@
         align-items: center;
         gap: 12px;
         padding: 10px 0;
-        border-top: 1px solid rgba(92, 118, 145, .10);
+        border-top: 1px solid rgba(255, 255, 255, .12);
       }
 
       .gh-illus-head + .gh-illus-row {
@@ -207,10 +207,10 @@
         flex: 0 0 32px;
         width: 32px;
         height: 32px;
-        border: 1px solid #e4eef8;
+        border: 1px solid rgba(255, 255, 255, .22);
         border-radius: 50%;
-        background: linear-gradient(145deg, #eaf3fb 0%, #d3e3f2 100%);
-        color: #7b94ac;
+        background: rgba(255, 255, 255, .16);
+        color: rgba(255, 255, 255, .85);
         font-size: 12px;
       }
 
@@ -226,15 +226,15 @@
         display: block;
         height: 7px;
         border-radius: 4px;
-        background: #e2ecf6;
+        background: rgba(255, 255, 255, .26);
       }
 
       .gh-illus-tag {
         flex: 0 0 auto;
         padding: 3px 8px;
         border-radius: 6px;
-        background: #eef5fc;
-        color: #5c7691;
+        background: rgba(255, 255, 255, .16);
+        color: rgba(255, 255, 255, .90);
         font-size: 10px;
         font-weight: 600;
         letter-spacing: .4px;
@@ -248,11 +248,11 @@
         justify-content: center;
         width: 44px;
         height: 44px;
-        border: 1px solid #eaf2fa;
+        border: 1px solid rgba(255, 255, 255, .30);
         border-radius: 13px;
-        background: #ffffff;
-        box-shadow: 0 16px 28px -18px rgba(34, 56, 79, .6);
-        color: #5c7691;
+        background: rgba(255, 255, 255, .92);
+        box-shadow: 0 16px 28px -18px rgba(9, 27, 58, .65);
+        color: #2a5298;
         font-size: 15px;
         z-index: 1;
       }
@@ -273,7 +273,7 @@
         gap: 10px 22px;
         margin: 0;
         padding: 16px 0 0;
-        border-top: 1px solid rgba(92, 118, 145, .14);
+        border-top: 1px solid rgba(255, 255, 255, .16);
         list-style: none;
       }
 
@@ -283,12 +283,12 @@
         gap: 8px;
         font-size: 12.5px;
         letter-spacing: .2px;
-        color: #52687f;
+        color: rgba(255, 255, 255, .82);
       }
 
       .gh-hero-feats i {
         font-size: 12px;
-        color: #7b94ac;
+        color: rgba(255, 255, 255, .68);
       }
 
       /* Right form column */
@@ -340,7 +340,7 @@
 
           <div class="gh-hero-copy">
             <h2>Manage your people, simply.</h2>
-            <p>Attendance, leave, payroll and employee records &mdash; one calm workspace for your whole team.</p>
+            <p>Centralized HR management, staff scheduling, and seamless API integration.</p>
           </div>
 
           <div class="gh-illus" aria-hidden="true">
