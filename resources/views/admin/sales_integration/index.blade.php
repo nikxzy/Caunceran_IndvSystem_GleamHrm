@@ -16,7 +16,7 @@
     $jadeList = $orderingLogs ?? $quickbuyLogs ?? [];
     $jadeError = $orderingError ?? $quickbuyError ?? null;
     $jadeUrl = $orderingUrl ?? $quickbuyUrl ?? null;
-    $criselList = $salesInventoryLogs ?? [];
+    $criselList = $salesInventoryLogs ?? $creditLogs ?? [];
     $criselErr = $criselError ?? null;
 @endphp
 
@@ -25,7 +25,7 @@
     <div class="d-flex justify-content-between align-items-center flex-wrap mb-3">
       <div>
         <h3 class="peams-page-title m-0">Sales &amp; Inventory Integration Logs</h3>
-        <p class="text-muted small mb-0">Live integration feeds across Brew &amp; Bake, Laracarte POS, Ordering, and Sales &amp; Inventory</p>
+        <p class="text-muted small mb-0">Live integration feeds across Brew &amp; Bake, Laracarte POS, Ordering, and Utang / Credit</p>
       </div>
       <div class="d-flex flex-wrap align-items-center" style="gap: .5rem;">
         <span class="badge badge-soft-{{ empty($marchieError) ? 'success' : 'warning' }}">
@@ -38,7 +38,7 @@
           <i class="fas fa-shopping-bag mr-1"></i> Ordering {{ empty($jadeError) ? 'Live' : 'Issue' }}
         </span>
         <span class="badge badge-soft-{{ empty($criselErr) ? 'success' : 'warning' }}">
-          <i class="fas fa-boxes mr-1"></i> Sales &amp; Inventory {{ empty($criselErr) ? 'Live' : 'Issue' }}
+          <i class="fas fa-file-invoice-dollar mr-1"></i> Utang {{ empty($criselErr) ? 'Live' : 'Issue' }}
         </span>
       </div>
     </div>
@@ -91,7 +91,7 @@
            role="tab"
            aria-controls="crisel-content"
            aria-selected="{{ $currentTab === 'crisel' ? 'true' : 'false' }}">
-          <i class="fas fa-boxes mr-1"></i> Sales &amp; Inventory (Crisel)
+          <i class="fas fa-file-invoice-dollar mr-1"></i> Utang (Crisel)
         </a>
       </li>
     </ul>
@@ -335,7 +335,7 @@
         </div>
       </div>
 
-      {{-- 4. Sales & Inventory (Crisel) --}}
+      {{-- 4. Utang (Crisel) --}}
       <div class="tab-pane fade {{ $currentTab === 'crisel' ? 'show active' : '' }}"
            id="crisel-content"
            role="tabpanel"
@@ -349,16 +349,16 @@
 
         <div class="card peams-card">
           <div class="card-header d-flex justify-content-between align-items-center flex-wrap" style="gap:.75rem;">
-            <h5 class="card-title m-0"><i class="fas fa-boxes text-primary mr-2"></i> Sales &amp; Inventory Records &mdash; Crisel</h5>
-            <span class="small text-muted">Source: Sales &amp; Inventory System</span>
+            <h5 class="card-title m-0"><i class="fas fa-file-invoice-dollar text-primary mr-2"></i> Utang / Credit Records &mdash; Crisel</h5>
+            <span class="small text-muted">Source: Utang / Credit System</span>
           </div>
           <div class="card-body p-0">
             <div class="table-responsive">
               <table class="table table-hover table-modern mb-0">
                 <thead>
                   <tr>
-                    <th>Item / Reference</th>
-                    <th>Role / Status</th>
+                    <th>Account / Debtor</th>
+                    <th>Status / Terms</th>
                     <th>Recent Action / Details</th>
                     <th>Timestamp</th>
                   </tr>
@@ -376,7 +376,7 @@
                       }
                     @endphp
                     <tr>
-                      <td><strong>{{ data_get($item, 'staff', data_get($item, 'name', '—')) }}</strong></td>
+                      <td><strong>{{ data_get($item, 'staff', data_get($item, 'name', data_get($item, 'customer', '—'))) }}</strong></td>
                       <td class="text-muted">{{ data_get($item, 'role', data_get($item, 'status', '—')) }}</td>
                       <td>{{ data_get($item, 'details', data_get($item, 'description', '—')) }}</td>
                       <td class="text-muted small">{{ $itemTime ?? '—' }}</td>
@@ -385,7 +385,7 @@
                     <tr>
                       <td colspan="4" class="text-center py-4 text-muted">
                         <i class="fas fa-inbox d-block mb-2" style="font-size:1.4rem;"></i>
-                        No Sales &amp; Inventory records are available yet.
+                        No Utang records are available yet.
                       </td>
                     </tr>
                   @endforelse
