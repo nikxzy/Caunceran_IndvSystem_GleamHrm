@@ -17,10 +17,13 @@ class SalesIntegrationController extends Controller
      */
     public function index(Request $request)
     {
-        $activeTab = $request->get('tab') === 'catalog' ? 'catalog' : 'brew';
+        $activeTab = in_array($request->get('tab'), ['brew', 'catalog', 'quickbuy'], true)
+            ? $request->get('tab')
+            : 'brew';
 
         $catalog = $this->laracarteCatalog($request->boolean('refresh'));
         $marchie = $this->marchieActivities();
+        $quickbuy = $this->quickbuyLogs();
 
         return view('admin.sales_integration.index', [
             'activeTab'          => $activeTab,
@@ -30,6 +33,9 @@ class SalesIntegrationController extends Controller
             'catalogUrl'         => $catalog['url'],
             'marchieActivities'  => $marchie['activities'],
             'marchieError'       => $marchie['error'],
+            'quickbuyLogs'       => $quickbuy['activities'],
+            'quickbuyError'      => $quickbuy['error'],
+            'quickbuyUrl'        => $quickbuy['url'],
         ]);
     }
 
@@ -61,7 +67,10 @@ class SalesIntegrationController extends Controller
      */
     protected function fetchLaracarteCatalog()
     {
-        $url = config('services.laracarte.catalog_url');
+        $base = rtrim((string) config('services.laracarte.catalog_url'), '/');
+        // The configured URL is the API root (`.../api/v1`), which returns 404.
+        // The catalog is served by the products resource.
+        $url = substr($base, -9) === '/products' ? $base : $base.'/products';
         $token = config('services.laracarte.token');
 
         $result = [
@@ -230,6 +239,92 @@ class SalesIntegrationController extends Controller
         }
 
         return $products;
+    }
+
+    /**
+     * Fetch QuickBuy integration activity, falling back to an empty list when
+     * the remote API is unreachable or does not expose the configured routes.
+     */
+    protected function quickbuyLogs()
+    {
+        $url = config('services.quickbuy.stream_url');
+        $token = config('services.quickbuy.token');
+
+        $result = [
+            'activities' => [],
+            'error'      => null,
+            'url'        => $url,
+        ];
+
+        if (empty($url)) {
+            return $result;
+        }
+
+        try {
+            $request = Http::timeout(10)->acceptJson();
+
+            if (!empty($token)) {
+                $request = $request->withToken($token);
+            }
+
+            $response = $request->get($url);
+
+            if (!$response->successful()) {
+                $result['error'] = 'QuickBuy returned HTTP '.$response->status().'. Please try again shortly.';
+
+                return $result;
+            }
+
+            $payload = $response->json();
+            $rows = $payload['data']['data']
+                ?? $payload['data']
+                ?? $payload['logs']
+                ?? $payload['activities']
+                ?? $payload['orders']
+                ?? $payload;
+
+            if (!is_array($rows)) {
+                $result['error'] = 'QuickBuy returned an unexpected response format.';
+
+                return $result;
+            }
+
+            foreach (array_slice($rows, 0, 25) as $row) {
+                if (!is_array($row)) {
+                    continue;
+                }
+
+                $result['activities'][] = [
+                    'staff'     => $row['staff_name']
+                        ?? $row['full_name']
+                        ?? $row['customer_name']
+                        ?? ($row['employee']['full_name'] ?? null)
+                        ?? ($row['user']['name'] ?? null)
+                        ?? 'QuickBuy',
+                    'role'      => $row['role']
+                        ?? $row['type']
+                        ?? $row['status']
+                        ?? 'Order',
+                    'details'   => $row['action']
+                        ?? $row['details']
+                        ?? $row['description']
+                        ?? $row['notes']
+                        ?? (isset($row['total']) ? 'Total ₱'.number_format((float) $row['total'], 2) : null)
+                        ?? 'Activity recorded',
+                    'timestamp' => $row['timestamp']
+                        ?? $row['performed_at']
+                        ?? $row['created_at']
+                        ?? $row['date']
+                        ?? null,
+                ];
+            }
+        } catch (Throwable $e) {
+            Log::warning('QuickBuy log fetch failed: '.$e->getMessage());
+
+            $result['error'] = 'Unable to reach QuickBuy right now. Please try again shortly.';
+        }
+
+        return $result;
     }
 
     /**

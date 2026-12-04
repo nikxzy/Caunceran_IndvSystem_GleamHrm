@@ -13,6 +13,9 @@
         <span class="badge badge-soft-{{ empty($catalogError) ? 'success' : 'danger' }}">
           <i class="fas fa-coffee mr-1"></i> Laracarte {{ empty($catalogError) ? 'Live' : 'Unavailable' }}
         </span>
+        <span class="badge badge-soft-{{ empty($quickbuyError) ? 'success' : 'danger' }}">
+          <i class="fas fa-bolt mr-1"></i> QuickBuy {{ empty($quickbuyError) ? 'Live' : 'Unavailable' }}
+        </span>
       </div>
     </div>
   </div>
@@ -34,6 +37,11 @@
           @if(!empty($products))
             <span class="badge badge-soft-primary ml-1">{{ count($products) }}</span>
           @endif
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {{ $activeTab === 'quickbuy' ? 'active' : '' }}" id="quickbuy-tab" data-toggle="tab" href="#quickbuy-panel" role="tab" aria-controls="quickbuy-panel" aria-selected="{{ $activeTab === 'quickbuy' ? 'true' : 'false' }}">
+          <i class="fas fa-bolt mr-1"></i> QuickBuy Integration Logs
         </a>
       </li>
     </ul>
@@ -201,6 +209,64 @@
             </div>
           </div>
         @endif
+      </div>
+
+      {{-- QuickBuy integration activity --}}
+      <div class="tab-pane fade {{ $activeTab === 'quickbuy' ? 'show active' : '' }}" id="quickbuy-panel" role="tabpanel" aria-labelledby="quickbuy-tab">
+        @if($quickbuyError)
+          <div class="alert alert-warning d-flex align-items-center">
+            <i class="fas fa-exclamation-triangle mr-2"></i>
+            <span>{{ $quickbuyError }}</span>
+          </div>
+        @endif
+
+        <div class="card peams-card">
+          <div class="card-header d-flex justify-content-between align-items-center flex-wrap" style="gap:.75rem;">
+            <h5 class="card-title m-0"><i class="fas fa-bolt text-primary mr-2"></i> QuickBuy Activity</h5>
+            <span class="small text-muted">Source: {{ $quickbuyUrl ?: 'QuickBuy API' }}</span>
+          </div>
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-hover table-modern mb-0">
+                <thead>
+                  <tr>
+                    <th>Account / Customer</th>
+                    <th>Type / Status</th>
+                    <th>Recent Action / Details</th>
+                    <th>Timestamp</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @forelse($quickbuyLogs as $log)
+                    @php
+                      $logTime = $log['timestamp'] ?? null;
+                      if ($logTime) {
+                          try {
+                              $logTime = \Carbon\Carbon::parse($logTime)->format('M d, Y h:i A');
+                          } catch (\Exception $e) {
+                              // Keep the raw value if it is not a parsable date.
+                          }
+                      }
+                    @endphp
+                    <tr>
+                      <td><strong>{{ $log['staff'] }}</strong></td>
+                      <td class="text-muted">{{ $log['role'] }}</td>
+                      <td>{{ $log['details'] }}</td>
+                      <td class="text-muted small">{{ $logTime ?? '—' }}</td>
+                    </tr>
+                  @empty
+                    <tr>
+                      <td colspan="4" class="text-center py-4 text-muted">
+                        <i class="fas fa-inbox d-block mb-2" style="font-size:1.4rem;"></i>
+                        No QuickBuy activity records are available yet.
+                      </td>
+                    </tr>
+                  @endforelse
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
