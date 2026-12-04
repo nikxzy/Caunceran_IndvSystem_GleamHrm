@@ -41,18 +41,20 @@ return [
     |--------------------------------------------------------------------------
     */
 
-    'laracarte' => [
-        'url'         => env('LARACARTE_POS_URL'),
-        'catalog_url' => env('LARACARTE_POS_CATALOG_URL')
-            ?: (strpos((string) env('LARACARTE_POS_URL'), 'catalog') !== false
-                ? env('LARACARTE_POS_URL')
-                : 'http://18.219.244.186/pos-integration/catalog'),
-        'token'       => env('LARACARTE_POS_TOKEN'),
+   'laracarte' => [
+        'url' => env('LARACARTE_POS_URL', 'http://18.219.244.186:8080/api/v1'),
+        'catalog_url' => env('LARACARTE_POS_URL', 'http://18.219.244.186:8080/api/v1'),
+        'token' => env('LARACARTE_POS_TOKEN', '2|8vQAR6CgdDBV6RJtqbHsP6c2vDAMr480fZxC7mFd06af9ccf'),
     ],
 
     'brew_bake' => [
         'activity_url' => env('BREW_BAKE_ACTIVITY_URL'),
-        'token'        => env('BREW_BAKE_API_TOKEN'),
+        'token' => env('BREW_BAKE_API_TOKEN'),
+    ],
+
+    'quickbuy' => [
+        'stream_url' => env('QUICKBUY_BASE_URL', 'http://184.198.194.44/api/v1'),
+        'token' => env('QUICKBUY_TOKEN', '4|6h318Ns4kDgEyfjv63Es9idlzo4A7JusffewGE50236e7837'),
     ],
 
 ];
