@@ -7,11 +7,15 @@
         $currentTab = 'marchie';
     } elseif ($currentTab === 'catalog') {
         $currentTab = 'angel';
+    } elseif ($currentTab === 'quickbuy') {
+        $currentTab = 'jade';
     }
 
     $brewList = $marchieActivities ?? [];
     $posProducts = $products ?? [];
-    $jadeList = $quickbuyLogs ?? [];
+    $jadeList = $orderingLogs ?? $quickbuyLogs ?? [];
+    $jadeError = $orderingError ?? $quickbuyError ?? null;
+    $jadeUrl = $orderingUrl ?? $quickbuyUrl ?? null;
     $criselList = $salesInventoryLogs ?? [];
     $criselErr = $criselError ?? null;
 @endphp
@@ -21,7 +25,7 @@
     <div class="d-flex justify-content-between align-items-center flex-wrap mb-3">
       <div>
         <h3 class="peams-page-title m-0">Sales &amp; Inventory Integration Logs</h3>
-        <p class="text-muted small mb-0">Live integration feeds across Brew &amp; Bake, Laracarte POS, QuickBuy, and Sales &amp; Inventory</p>
+        <p class="text-muted small mb-0">Live integration feeds across Brew &amp; Bake, Laracarte POS, Ordering, and Sales &amp; Inventory</p>
       </div>
       <div class="d-flex flex-wrap align-items-center" style="gap: .5rem;">
         <span class="badge badge-soft-{{ empty($marchieError) ? 'success' : 'warning' }}">
@@ -30,8 +34,8 @@
         <span class="badge badge-soft-{{ empty($catalogError) ? 'success' : 'danger' }}">
           <i class="fas fa-coffee mr-1"></i> Laracarte {{ empty($catalogError) ? 'Live' : 'Unavailable' }}
         </span>
-        <span class="badge badge-soft-{{ !empty($quickbuyError) ? 'danger' : (!empty($quickbuyFallback) ? 'warning' : 'success') }}">
-          <i class="fas fa-bolt mr-1"></i> QuickBuy {{ !empty($quickbuyError) ? 'Unavailable' : (!empty($quickbuyFallback) ? 'Fallback' : 'Live') }}
+        <span class="badge badge-soft-{{ empty($jadeError) ? 'success' : 'warning' }}">
+          <i class="fas fa-shopping-bag mr-1"></i> Ordering {{ empty($jadeError) ? 'Live' : 'Issue' }}
         </span>
         <span class="badge badge-soft-{{ empty($criselErr) ? 'success' : 'warning' }}">
           <i class="fas fa-boxes mr-1"></i> Sales &amp; Inventory {{ empty($criselErr) ? 'Live' : 'Issue' }}
@@ -76,7 +80,7 @@
            role="tab"
            aria-controls="jade-content"
            aria-selected="{{ $currentTab === 'jade' ? 'true' : 'false' }}">
-          <i class="fas fa-bolt mr-1"></i> QuickBuy (Jade)
+          <i class="fas fa-shopping-bag mr-1"></i> Ordering (Jade)
         </a>
       </li>
       <li class="nav-item">
@@ -265,34 +269,34 @@
         @endif
       </div>
 
-      {{-- 3. QuickBuy (Jade) --}}
+      {{-- 3. Ordering (Jade) --}}
       <div class="tab-pane fade {{ $currentTab === 'jade' ? 'show active' : '' }}"
            id="jade-content"
            role="tabpanel"
            aria-labelledby="jade-tab">
-        @if(!empty($quickbuyError))
+        @if(!empty($jadeError))
           <div class="alert alert-warning d-flex align-items-center">
             <i class="fas fa-exclamation-triangle mr-2"></i>
-            <span>{{ $quickbuyError }}</span>
+            <span>{{ $jadeError }}</span>
           </div>
-        @elseif(!empty($quickbuyNotice))
+        @elseif(!empty($orderingNotice) || !empty($quickbuyNotice))
           <div class="alert alert-info d-flex align-items-center">
             <i class="fas fa-info-circle mr-2"></i>
-            <span>{{ $quickbuyNotice }}</span>
+            <span>{{ $orderingNotice ?? $quickbuyNotice }}</span>
           </div>
         @endif
 
         <div class="card peams-card">
           <div class="card-header d-flex justify-content-between align-items-center flex-wrap" style="gap:.75rem;">
-            <h5 class="card-title m-0"><i class="fas fa-bolt text-primary mr-2"></i> QuickBuy Activity &mdash; Jade</h5>
-            <span class="small text-muted">Source: {{ !empty($quickbuyFallback) ? 'Local order activity (fallback)' : ($quickbuyUrl ?? 'QuickBuy API') }}</span>
+            <h5 class="card-title m-0"><i class="fas fa-shopping-bag text-primary mr-2"></i> Ordering Activity &mdash; Jade</h5>
+            <span class="small text-muted">Source: {{ $jadeUrl ?? 'Ordering System API' }}</span>
           </div>
           <div class="card-body p-0">
             <div class="table-responsive">
               <table class="table table-hover table-modern mb-0">
                 <thead>
                   <tr>
-                    <th>Account / Customer</th>
+                    <th>Order / Customer</th>
                     <th>Type / Status</th>
                     <th>Recent Action / Details</th>
                     <th>Timestamp</th>
@@ -311,7 +315,7 @@
                       }
                     @endphp
                     <tr>
-                      <td><strong>{{ data_get($log, 'staff', data_get($log, 'customer', '—')) }}</strong></td>
+                      <td><strong>{{ data_get($log, 'staff', data_get($log, 'customer', data_get($log, 'order_number', '—'))) }}</strong></td>
                       <td class="text-muted">{{ data_get($log, 'role', data_get($log, 'status', '—')) }}</td>
                       <td>{{ data_get($log, 'details', data_get($log, 'action', '—')) }}</td>
                       <td class="text-muted small">{{ $logTime ?? '—' }}</td>
@@ -320,7 +324,7 @@
                     <tr>
                       <td colspan="4" class="text-center py-4 text-muted">
                         <i class="fas fa-inbox d-block mb-2" style="font-size:1.4rem;"></i>
-                        No QuickBuy activity records are available yet.
+                        No Ordering activity records are available yet.
                       </td>
                     </tr>
                   @endforelse
