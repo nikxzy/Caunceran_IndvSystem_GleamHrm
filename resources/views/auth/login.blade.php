@@ -2,18 +2,6 @@
 
 @section('content')
 <style>
-    body {
-        background: #f5f8fc;
-    }
-
-    /* Neutralize the layout's mobile card wrapper so the new card is the only surface */
-    .card-primary.card-outline {
-        padding: 0;
-        background: transparent;
-        border: 0;
-        box-shadow: none;
-    }
-
     .gh-auth {
         font-family: 'Source Sans Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         color: #22384f;
@@ -262,6 +250,11 @@
     .gh-btn:active {
         transform: translateY(0);
         box-shadow: 0 10px 20px -14px rgba(92, 118, 145, .85);
+    }
+
+    .gh-btn:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 4px rgba(140, 170, 202, .28), 0 14px 26px -14px rgba(92, 118, 145, .80);
     }
 
     .gh-btn i {
