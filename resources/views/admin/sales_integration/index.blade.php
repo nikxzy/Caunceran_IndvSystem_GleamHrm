@@ -26,25 +26,27 @@
     @include('layouts.partials.error-message')
 
     <ul class="nav nav-tabs peams-integration-tabs mb-3" role="tablist">
-      <li class="nav-item">
-        <a class="nav-link {{ $activeTab === 'brew' ? 'active' : '' }}" id="brew-tab" data-toggle="tab" href="#brew-panel" role="tab" aria-controls="brew-panel" aria-selected="{{ $activeTab === 'brew' ? 'true' : 'false' }}">
-          <i class="fas fa-bread-slice mr-1"></i> Brew &amp; Bake Integration Logs (Marchie)
+    <li class="nav-item">
+        <a class="nav-link active" id="marchie-tab" data-toggle="tab" href="#marchie-content" role="tab">
+            <i class="fas fa-store mr-1"></i> Brew & Bake (Marchie)
         </a>
-      </li>
-      <li class="nav-item">
-        <a class="nav-link {{ $activeTab === 'catalog' ? 'active' : '' }}" id="catalog-tab" data-toggle="tab" href="#catalog-panel" role="tab" aria-controls="catalog-panel" aria-selected="{{ $activeTab === 'catalog' ? 'true' : 'false' }}">
-          <i class="fas fa-mug-hot mr-1"></i> Laracarte POS Catalog (Angel)
-          @if(!empty($products))
-            <span class="badge badge-soft-primary ml-1">{{ count($products) }}</span>
-          @endif
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" id="angel-tab" data-toggle="tab" href="#angel-content" role="tab">
+            <i class="fas fa-coffee mr-1"></i> Laracarte POS (Angel)
         </a>
-      </li>
-      <li class="nav-item">
-        <a class="nav-link {{ $activeTab === 'quickbuy' ? 'active' : '' }}" id="quickbuy-tab" data-toggle="tab" href="#quickbuy-panel" role="tab" aria-controls="quickbuy-panel" aria-selected="{{ $activeTab === 'quickbuy' ? 'true' : 'false' }}">
-          <i class="fas fa-bolt mr-1"></i> QuickBuy Integration Logs (Jade)
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" id="jade-tab" data-toggle="tab" href="#jade-content" role="tab">
+            <i class="fas fa-bolt mr-1"></i> QuickBuy (Jade)
         </a>
-      </li>
-    </ul>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" id="crisel-tab" data-toggle="tab" href="#crisel-content" role="tab">
+            <i class="fas fa-boxes mr-1"></i> Sales & Inventory (Crisel)
+        </a>
+    </li>
+</ul>
 
     <div class="tab-content">
       {{-- Marchie: Brew & Bake activity feed --}}
